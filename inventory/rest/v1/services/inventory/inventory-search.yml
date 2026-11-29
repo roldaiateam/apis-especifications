@@ -81,7 +81,7 @@ post:
                     productSku: "LECH-ENT-1L"
                     locationId: 5
                     locationName: "Tienda Centro Madrid"
-                    quantity: 12
+                    quantity: 1.5
                     lastUpdated: "2026-05-17T10:15:00Z"
                   - id: 1002
                     productId: 43

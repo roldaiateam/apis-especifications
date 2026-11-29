@@ -45,7 +45,7 @@ post:
                   supplierId: 7
                   locationId: 3
                   batchCode: "LOT-2026-002"
-                  quantity: 50
+                  quantity: 1.5
                   expiryDate: "2027-03-01"
                   unitCost: 1.80
                   unitCostCurrencyId: 1

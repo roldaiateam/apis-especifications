@@ -48,6 +48,7 @@ get:
                   id: 1
                   code: "UNIT"
                   description: "Unidad"
+                  decimalPlaces: 0
                 trackingConfig:
                   trackedByBatch: false
                   trackedBySerial: false

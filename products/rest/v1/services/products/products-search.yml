@@ -70,6 +70,7 @@ post:
                     unitOfMeasure:
                       id: 1
                       code: "LT"
+                      decimalPlaces: 3
                     sellPrice:
                       amount: 1.99
                       currency:
@@ -88,6 +89,7 @@ post:
                     unitOfMeasure:
                       id: 1
                       code: "LT"
+                      decimalPlaces: 3
                     sellPrice:
                       amount: 1.89
                       currency:

@@ -12,6 +12,8 @@ components:
     UnitOfMeasure:
       type: object
       description: Information about a unit of measure, used for listing available units without detailed information
+      required:
+        - decimalPlaces
       properties:
         id:
           $ref: '#/components/schemas/UnitOfMeasureId'
@@ -23,6 +25,13 @@ components:
           type: string
           description: Symbol representing the unit of measure
           example: "kg"
+        decimalPlaces:
+          type: integer
+          format: int32
+          description: Maximum number of decimals allowed for quantities of a product measured in this unit.
+          minimum: 0
+          maximum: 3
+          example: 3
     UnitOfMeasureId:
       type: integer
       format: int64

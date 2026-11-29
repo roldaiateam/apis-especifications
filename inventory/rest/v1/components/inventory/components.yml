@@ -175,9 +175,10 @@ components:
           description: Name of the location where the stock is held.
           example: "Almacén Principal"
         quantity:
-          type: integer
-          format: int32
-          description: Total quantity of the product available in the location, across all batches.
+          type: number
+          description: >
+            Total quantity of the product available in the location, across all batches, expressed in the
+            product's unit of measure.
           example: 12
         lastUpdated:
           type: string

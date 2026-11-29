@@ -75,10 +75,13 @@ components:
           maxLength: 100
           example: "LOT-2026-001"
         quantity:
-          type: integer
-          format: int32
-          description: Number of units being received. Must be greater than 0.
-          minimum: 1
+          type: number
+          description: >
+            Amount being received, expressed in the product's unit of measure. Must be greater than 0 and
+            have no more decimals than the unit allows.
+          minimum: 0
+          exclusiveMinimum: true
+          multipleOf: 0.001
           example: 100
         expiryDate:
           type: string
@@ -170,10 +173,13 @@ components:
           description: Identifier of the source storage location. Must exist and be active. Maps to from_location_id in inventory_movement.
           example: 5
         quantity:
-          type: integer
-          format: int32
-          description: Number of units to withdraw. Must be greater than 0.
-          minimum: 1
+          type: number
+          description: >
+            Amount to withdraw, expressed in the product's unit of measure. Must be greater than 0 and
+            have no more decimals than the unit allows.
+          minimum: 0
+          exclusiveMinimum: true
+          multipleOf: 0.001
           example: 30
         reasonId:
           type: integer
@@ -212,7 +218,7 @@ components:
         virtual location "Ajustes de inventario" to the item location, a negative delta does the opposite.
         Business rules:
         - productId and locationId must exist; product and location must be active; locationId must be a physical location.
-        - delta must be a non-zero integer.
+        - delta must not be 0.
         - batchId, when present, must belong to productId (it may be inactive). When omitted, a negative
           delta resolves the batch by theoretical FEFO; a positive delta is rejected (batch required).
         - reasonId must be an adjustment reason; when the reason requires notes, notes is mandatory.
@@ -242,9 +248,11 @@ components:
             required for a positive delta. When present, must belong to productId.
           example: 311
         delta:
-          type: integer
-          format: int32
-          description: Signed correction. Positive adds units, negative removes them. Must not be 0.
+          type: number
+          description: >
+            Signed correction, expressed in the product's unit of measure. Positive adds stock, negative
+            removes it. Must not be 0 and must have no more decimals than the unit allows.
+          multipleOf: 0.001
           example: -3
         reasonId:
           type: integer
@@ -343,12 +351,14 @@ components:
           description: Identifier of the destination storage location. Must exist, be active, and differ from fromLocationId.
           example: 5
         quantity:
-          type: integer
-          format: int32
+          type: number
           description: >
-            Number of units to transfer. Must be greater than 0 — there is no available-stock
-            check, the source location is allowed to go negative.
-          minimum: 1
+            Amount to transfer, expressed in the product's unit of measure. Must be greater than 0 and have
+            no more decimals than the unit allows. There is no available-stock check, the source location
+            is allowed to go negative.
+          minimum: 0
+          exclusiveMinimum: true
+          multipleOf: 0.001
           example: 20
         movementDate:
           type: string
@@ -648,12 +658,12 @@ components:
           allOf:
             - $ref: '#/components/schemas/MovementLocationSummary'
         quantity:
-          type: integer
-          format: int32
+          type: number
           description: >
-            Number of units moved. Always positive: the direction is given by fromLocation and
-            toLocation (added to the destination, subtracted from the origin).
-          minimum: 1
+            Amount moved, expressed in the product's unit of measure. Always positive: the direction is
+            given by fromLocation and toLocation (added to the destination, subtracted from the origin).
+          minimum: 0
+          exclusiveMinimum: true
           example: 25
         reason:
           $ref: '#/components/schemas/MovementReasonSummary'
