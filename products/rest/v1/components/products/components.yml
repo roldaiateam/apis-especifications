@@ -404,6 +404,8 @@ components:
     ProductUnitOfMeasureSummary:
       type: object
       description: Lightweight representation of a unit of measure.
+      required:
+        - decimalPlaces
       properties:
         id:
           type: integer
@@ -415,6 +417,13 @@ components:
           description: Code of the unit of measure.
           maxLength: 50
           example: "LT"
+        decimalPlaces:
+          type: integer
+          format: int32
+          description: Maximum number of decimals allowed for quantities of a product measured in this unit.
+          minimum: 0
+          maximum: 3
+          example: 3
 
     # ──────────────────────────────────────────────
     # Get Product (detail) schemas
@@ -533,6 +542,7 @@ components:
       required:
         - id
         - code
+        - decimalPlaces
       properties:
         id:
           type: integer
@@ -549,6 +559,13 @@ components:
           description: Description of the unit of measure.
           maxLength: 255
           example: "Unidad"
+        decimalPlaces:
+          type: integer
+          format: int32
+          description: Maximum number of decimals allowed for quantities of a product measured in this unit.
+          minimum: 0
+          maximum: 3
+          example: 3
 
     ProductTrackingConfig:
       type: object
