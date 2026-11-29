@@ -1,0 +1,41 @@
+inventory/rest/metadata.yml
+  s_92087a00689a64::t_9450b8a17ab7e4 6
+inventory/rest/openapi-rest.yml
+  s_92087a00689a64::t_b422defca212b5 10
+inventory/rest/v1/components/inventory/components.yml
+  s_92087a00689a64::t_278c914c014392 178-181
+inventory/rest/v1/components/movements/components.yml
+  s_92087a00689a64::t_70517642c78d03 78-84,176-182,221,251-255,354,356-361,661,663-666
+inventory/rest/v1/services/inventory/inventory-search.yml
+  s_92087a00689a64::t_a78f69f3d48a9c 84
+inventory/rest/v1/services/movements/movements-inbound.yml
+  s_92087a00689a64::t_7da1a230956c38 48
+products/rest/metadata.yml
+  s_92087a00689a64::t_0b6f0152e6662d 6
+products/rest/openapi-rest.yml
+  s_92087a00689a64::t_72e18dea7d7a6b 10
+products/rest/v1/components/products/components.yml
+  s_92087a00689a64::t_40868db2acc307 407-408,420-426,545,562-568
+products/rest/v1/components/units/components.yml
+  s_92087a00689a64::t_017c4ef8ed7077 15-16,28-34
+products/rest/v1/services/products/products-get.yml
+  s_92087a00689a64::t_29dc23cf6d4319 51
+products/rest/v1/services/products/products-search.yml
+  s_92087a00689a64::t_67214815446871 73,92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "75eb33d6ec68e2c100d2cdac10d0d569460b905a",
+  "prompts": {},
+  "sessions": {
+    "s_92087a00689a64": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_92087a00689a64",
+        "model": "unknown"
+      },
+      "human_author": "reinalx <andresrci@ext.inditex.com>"
+    }
+  }
+}
