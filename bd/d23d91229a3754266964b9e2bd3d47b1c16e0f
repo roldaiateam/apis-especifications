@@ -1,0 +1,19 @@
+.github/workflows/cleanup-unstable-packages.yml
+  s_972d34f95bddc4::t_0d7de0cdcc647a 31-32,37,39,72-73,81-93,99-100,102,105-111,115-126,128-130,132-134,142-144,195-196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bdd23d91229a3754266964b9e2bd3d47b1c16e0f",
+  "prompts": {},
+  "sessions": {
+    "s_972d34f95bddc4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_972d34f95bddc4",
+        "model": "unknown"
+      },
+      "human_author": "reinalx <andresrci@ext.inditex.com>"
+    }
+  }
+}
