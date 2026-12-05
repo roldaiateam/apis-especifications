@@ -14,10 +14,12 @@ post:
     every item, there is no receipt to poll and no async status.
     The tenant is automatically resolved from the JWT token (claim: tenant_name).
     Requires role: store_admin.
+    fromLocationId and toLocationId must be different: unlike the business rules below, this is
+    validated when building the whole request, so any item with matching locations rejects the
+    entire request with 400 TRANSFER_SAME_LOCATION — not a per-item result.
     Business rules per item:
     - productId, fromLocationId and toLocationId must exist; the product and both locations must be active.
     - batchId, when present, must exist and belong to productId.
-    - fromLocationId and toLocationId must be different.
     - quantity must be > 0.
     - employee_id is extracted automatically from the JWT — do NOT include it in the request.
   operationId: registerTransferMovement
@@ -83,6 +85,11 @@ post:
               value:
                 errorCode: MOVEMENT_TRANSFER_VALIDATION
                 errorMessage: items array must contain between 1 and 100 elements
+            transferSameLocation:
+              summary: fromLocationId and toLocationId are the same — whole request rejected
+              value:
+                errorCode: TRANSFER_SAME_LOCATION
+                errorMessage: "fromLocationId and toLocationId must be different"
     '401':
       $ref: '../../components/errors/components.yml#/components/responses/Unauthorized'
     '403':

@@ -303,10 +303,12 @@ components:
         InventoryMovement event carrying both fromLocationId and toLocationId — never a pair of
         separate movements. batchId is optional: when present, the transfer applies to that
         specific, already-existing batch; when omitted, the transfer is untracked by batch.
+        fromLocationId and toLocationId must be different: unlike the rules below, this is
+        validated when building the whole bulk request, so it rejects the entire request with
+        400 TRANSFER_SAME_LOCATION — not a per-item result.
         Business rules:
         - productId, fromLocationId and toLocationId must exist; the product and both locations must be active.
         - batchId, when present, must exist and belong to productId.
-        - fromLocationId and toLocationId must be different.
         - quantity must be > 0. There is no available-stock check: the source location is allowed
           to go negative.
         - employee_id is resolved automatically from the JWT token — do NOT include it in the request.
