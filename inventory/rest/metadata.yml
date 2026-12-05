@@ -3,7 +3,7 @@ api-spec-type: rest
 
 api:
   name: Inventory REST API
-  version: 2.3.0
+  version: 2.3.1
   description: >
     Inventory management and movement types.
   maintainer:

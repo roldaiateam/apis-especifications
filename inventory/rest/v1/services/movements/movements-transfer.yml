@@ -71,6 +71,14 @@ post:
                     accepted: false
                     errorCode: BATCH_NOT_FOUND
                     errorMessage: "Batch 311 does not belong to product 42"
+            partialFailureSameLocation:
+              summary: Item rejected — fromLocationId and toLocationId are the same
+              value:
+                results:
+                  - index: 0
+                    accepted: false
+                    errorCode: TRANSFER_SAME_LOCATION
+                    errorMessage: "fromLocationId and toLocationId must be different"
     '400':
       description: Request-level validation error — malformed payload or items array constraints violated
       content:
