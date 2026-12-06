@@ -136,12 +136,15 @@ components:
       type: object
       description: >
         Individual outbound stock movement within a bulk request.
-        The requested quantity is consumed from the product's active batches at the given location
-        following the FEFO strategy (expiryDate ASC, batches without expiry last, then createdAt ASC) —
-        theoretical/accounting FEFO, resolved asynchronously by the projection, not against a
-        specific batchId in the request.
+        The batch is the one given in batchId, when present. When omitted, it is resolved by the
+        FEFO strategy over the product's active batches (expiryDate ASC, batches without expiry
+        last, then createdAt ASC) — theoretical/accounting FEFO, not a claim about which physical
+        unit left.
         Business rules:
         - productId, locationId and reasonId must exist; product and location must be active.
+        - batchId, when present, must belong to productId (it may be inactive); otherwise the item
+          is rejected with BATCH_NOT_FOUND. The batch is not required to hold stock at the location:
+          the stock is allowed to go negative.
         - quantity must be > 0.
         - employee_id is resolved automatically from the JWT token — do NOT include it in the request.
       required:
@@ -172,6 +175,13 @@ components:
           format: int64
           description: Identifier of the source storage location. Must exist and be active. Maps to from_location_id in inventory_movement.
           example: 5
+        batchId:
+          type: integer
+          format: int64
+          description: >
+            Identifier of the batch the withdrawal is charged to. Optional: when omitted, the batch is
+            assigned by theoretical FEFO. When present, must belong to productId (it may be inactive).
+          example: 311
         quantity:
           type: number
           description: >
