@@ -17,10 +17,10 @@ post:
     Business rules per item:
     - productId, locationId and reasonId must exist; product and location must be active.
     - quantity must be > 0.
-    - the product must have at least one active batch to resolve via FEFO.
+    - batchId is optional; when omitted, the product must have at least one active batch to resolve via FEFO.
     - employee_id is extracted automatically from the JWT — do NOT include it in the request.
     Per-item error codes reported in results: PRODUCT_NOT_FOUND, PRODUCT_INACTIVE,
-    LOCATION_NOT_FOUND, LOCATION_INACTIVE, MOVEMENT_REASON_NOT_FOUND.
+    LOCATION_NOT_FOUND, LOCATION_INACTIVE, MOVEMENT_REASON_NOT_FOUND, BATCH_NOT_FOUND.
   operationId: registerOutboundMovement
   requestBody:
     description: One or more outbound stock movements to register
