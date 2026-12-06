@@ -18,6 +18,7 @@ get:
         enum:
           - OUT
           - ADJUSTMENT
+          - BLOCK
   responses:
     '200':
       description: List of movement reasons retrieved successfully

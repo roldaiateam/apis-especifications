@@ -1,0 +1,87 @@
+post:
+  tags:
+    - Inventory
+  summary: Block stock
+  description: >
+    Blocks stock of one or more batches. Each item is stored as a BLOCK movement
+    from the internal location to its blocking location.
+    Blocked stock stays in the physical stock but is no longer available: outbound movements, transfers and adjustments only
+    operate on the available stock.
+    Each item is validated and persisted independently, in its own transaction (event + projection task) — a rejected
+    item does not affect the others. Registration is synchronous.
+    The tenant is automatically resolved from the JWT token (claim: tenant_name).
+    Requires permission INVENTORY.BLOCK.
+    Business rules per item:
+    - productId, locationId must exist; product and location must be active; location must be internal.
+    - batchId is mandatory and must belong to productId.
+    - quantity must be greater than 0 and must not exceed the available stock of the batch in the location,
+      computed on the ledger (movements registered but not yet projected count).
+    - reasonId must be a block reason (GET /v1/inventory/movement-reasons?movementType=BLOCK); notes are mandatory
+      when the reason requires them.
+    Per-item error codes reported in results: PRODUCT_NOT_FOUND, PRODUCT_INACTIVE, LOCATION_NOT_FOUND,
+    LOCATION_INACTIVE, MOVEMENT_LOCATIONS_INCOHERENT, BATCH_NOT_FOUND, STOCK_BLOCK_EXCEEDS_AVAILABLE,
+    MOVEMENT_REASON_NOT_FOUND, MOVEMENT_REASON_NOT_APPLICABLE, MOVEMENT_REASON_NOTES_REQUIRED.
+    BLOCK and UNBLOCK movements cannot be reversed (MOVEMENT_NOT_REVERSIBLE, 409).
+  operationId: registerBlockMovements
+  requestBody:
+    description: One or more blocks to register
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../../components/movements/components.yml#/components/schemas/RegisterBlockBulkRequest'
+        examples:
+          typical:
+            summary: Single item
+            value:
+              items:
+                - productId: 42
+                  locationId: 5
+                  batchId: 311
+                  quantity: 10
+                  reasonId: 9
+                  notes: "Lote retenido por control de calidad"
+  responses:
+    '201':
+      description: Items registered. Check accepted/errorCode per result for the outcome of each item.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/movements/components.yml#/components/schemas/MovementRegistrationResponse'
+          examples:
+            partialSuccess:
+              summary: One item accepted, one rejected
+              value:
+                results:
+                  - index: 0
+                    accepted: true
+                    movementId: 501
+                  - index: 1
+                    accepted: false
+                    errorCode: PRODUCT_NOT_FOUND
+                    errorMessage: "Product with id 43 not found"
+            allAccepted:
+              summary: All items registered successfully
+              value:
+                results:
+                  - index: 0
+                    accepted: true
+                    movementId: 502
+    '400':
+      description: Request-level validation error — malformed payload or items array constraints violated
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/errors/components.yml#/components/schemas/ApiErrorResponse'
+          examples:
+            emptyItems:
+              summary: items array is empty or missing
+              value:
+                errorCode: MOVEMENT_BLOCK_VALIDATION
+                errorMessage: items array must contain between 1 and 100 elements
+    '401':
+      $ref: '../../components/errors/components.yml#/components/responses/Unauthorized'
+    '403':
+      $ref: '../../components/errors/components.yml#/components/responses/Forbidden'
+    '500':
+      $ref: '../../components/errors/components.yml#/components/responses/InternalServerError'

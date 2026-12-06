@@ -287,6 +287,153 @@ components:
           description: Date and time of the adjustment (ISO 8601). Defaults to current server time when omitted.
           example: "2026-05-17T10:15:00Z"
 
+    RegisterBlockBulkRequest:
+      type: object
+      description: >
+        Request payload to block stock of one or more batches in a single operation.
+        Each item is registered independently, in its own transaction (event + projection task) —
+        partial failures are reported per item in the response without rolling back successfully
+        processed items.
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          description: List of blocks to register. Between 1 and 100 items per request.
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/RegisterBlockItemInput'
+
+    RegisterBlockItemInput:
+      type: object
+      description: >
+        Individual stock block within a bulk request. The quantity moves from the internal location to
+        its blocking location (a virtual BLOCKED location created the first time something is blocked there).
+        Business rules:
+        - productId and locationId must exist; product and location must be active; locationId must be an internal location.
+        - batchId is mandatory and must belong to productId.
+        - quantity must be greater than 0 and not exceed the batch's available stock in the location.
+        - reasonId must be a block reason; when the reason requires notes (Otros bloqueos), notes is mandatory.
+        - employee_id is resolved automatically from the JWT token — do NOT include it in the request.
+      required:
+        - productId
+        - locationId
+        - batchId
+        - quantity
+        - reasonId
+      properties:
+        productId:
+          type: integer
+          format: int64
+          description: Identifier of the product. Must exist and be active.
+          example: 42
+        locationId:
+          type: integer
+          format: int64
+          description: Identifier of the internal location whose stock is blocked. Must exist and be active.
+          example: 5
+        batchId:
+          type: integer
+          format: int64
+          description: Identifier of the batch. Must belong to productId.
+          example: 311
+        quantity:
+          type: number
+          description: >
+            Amount to block, expressed in the product's unit of measure. Must be greater than 0 and
+            have no more decimals than the unit allows.
+          minimum: 0
+          exclusiveMinimum: true
+          multipleOf: 0.001
+          example: 10
+        reasonId:
+          type: integer
+          format: int64
+          description: Identifier of the block reason (see GET /v1/inventory/movement-reasons?movementType=BLOCK).
+          example: 9
+        notes:
+          type: string
+          description: Free-text notes about this specific item. Mandatory when the reason requires notes.
+          minLength: 1
+          maxLength: 1000
+          example: "Lote retenido por control de calidad"
+        movementDate:
+          type: string
+          format: date-time
+          description: Date and time of the movement (ISO 8601). Defaults to current server time when omitted.
+          example: "2026-05-17T10:15:00Z"
+
+    RegisterUnblockBulkRequest:
+      type: object
+      description: >
+        Request payload to unblock stock of one or more batches in a single operation.
+        Each item is registered independently, in its own transaction (event + projection task) —
+        partial failures are reported per item in the response without rolling back successfully
+        processed items.
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          description: List of unblocks to register. Between 1 and 100 items per request.
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/RegisterUnblockItemInput'
+
+    RegisterUnblockItemInput:
+      type: object
+      description: >
+        Individual stock unblock within a bulk request. The quantity moves from the blocking location of
+        locationId back to locationId itself. There is no reason: reasonId must not be sent.
+        Business rules:
+        - productId and locationId (the internal location the stock came from) must exist; product and location must be active.
+        - batchId is mandatory and must belong to productId.
+        - quantity must be greater than 0 and not exceed the batch's blocked stock in the location.
+        - employee_id is resolved automatically from the JWT token — do NOT include it in the request.
+      required:
+        - productId
+        - locationId
+        - batchId
+        - quantity
+      properties:
+        productId:
+          type: integer
+          format: int64
+          description: Identifier of the product. Must exist and be active.
+          example: 42
+        locationId:
+          type: integer
+          format: int64
+          description: Identifier of the internal location whose stock is unblocked. Must exist and be active.
+          example: 5
+        batchId:
+          type: integer
+          format: int64
+          description: Identifier of the batch. Must belong to productId.
+          example: 311
+        quantity:
+          type: number
+          description: >
+            Amount to unblock, expressed in the product's unit of measure. Must be greater than 0 and
+            have no more decimals than the unit allows.
+          minimum: 0
+          exclusiveMinimum: true
+          multipleOf: 0.001
+          example: 10
+        notes:
+          type: string
+          description: Free-text notes about this specific item.
+          minLength: 1
+          maxLength: 1000
+          example: "Lote retenido por control de calidad"
+        movementDate:
+          type: string
+          format: date-time
+          description: Date and time of the movement (ISO 8601). Defaults to current server time when omitted.
+          example: "2026-05-17T10:15:00Z"
+
     RegisterTransferBulkRequest:
       type: object
       description: >
@@ -414,8 +561,19 @@ components:
         movementId:
           type: integer
           format: int64
-          description: Identifier of the created inventory movement. Present only when accepted is true.
+          description: >
+            Identifier of the created inventory movement. Present only when accepted is true. When an
+            outbound item is split across several batches (FEFO), it is the first of movementIds.
           example: 101
+        movementIds:
+          type: array
+          description: >
+            Identifiers of every movement created for the item, in creation order. Present only when
+            accepted is true. It has more than one element only for an outbound item split across batches.
+          items:
+            type: integer
+            format: int64
+          example: [101, 102]
         errorCode:
           type: string
           description: Machine-readable error code. Present only when accepted is false.
@@ -433,6 +591,8 @@ components:
         - OUT: outbound stock exit (sale or consumption).
         - ADJUSTMENT: manual stock correction.
         - REVERSAL: mirror movement that cancels a previous movement.
+        - BLOCK: stock set aside from an internal location into its blocking location.
+        - UNBLOCK: blocked stock released back to its internal location.
         Every movement goes from an origin location to a destination location; locations
         outside the warehouse are modelled as virtual locations (see LocationUsage).
         - IN: inbound stock entry (from the SUPPLIER virtual location to an internal location).
@@ -443,12 +603,16 @@ components:
         - TRANSFER: stock moved between two internal locations.
         - REVERSAL: mirror of the reversed movement (origin and destination swapped), linked to it
           through compensatesMovementId.
+        - BLOCK: from an internal location to its BLOCKED virtual location. Cannot be reversed.
+        - UNBLOCK: from a BLOCKED virtual location back to its internal location. Cannot be reversed.
       enum:
         - IN
         - OUT
         - ADJUSTMENT
         - TRANSFER
         - REVERSAL
+        - BLOCK
+        - UNBLOCK
       example: "IN"
 
     ReverseMovementRequest:
@@ -532,7 +696,7 @@ components:
         movementTypeId:
           type: integer
           format: int64
-          description: Filter by movement type identifier (IN, OUT, ADJUSTMENT, TRANSFER).
+          description: Filter by movement type identifier (IN, OUT, ADJUSTMENT, TRANSFER, REVERSAL, BLOCK, UNBLOCK).
           example: 2
         reasonId:
           type: integer
@@ -787,6 +951,7 @@ components:
         - INTERNAL_CONSUMPTION: virtual location for goods consumed internally.
         - LOSS: virtual location for lost, damaged or expired goods.
         - ADJUSTMENT: virtual counterpart of manual stock corrections.
+        - BLOCKED: virtual location holding the blocked stock of one internal location (one per internal location).
       enum:
         - INTERNAL
         - SUPPLIER
@@ -794,6 +959,7 @@ components:
         - INTERNAL_CONSUMPTION
         - LOSS
         - ADJUSTMENT
+        - BLOCKED
       example: "INTERNAL"
 
     MovementReasonSummary:

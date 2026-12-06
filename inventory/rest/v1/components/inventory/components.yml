@@ -94,6 +94,15 @@ components:
           example: 30
         stockStatus:
           $ref: '#/components/schemas/StockStatus'
+        blocked:
+          type: boolean
+          default: false
+          description: >
+            When true, returns the blocked stock instead of the available one: one row per blocking
+            location, exposing the internal location it belongs to in parentLocationId and
+            parentLocationName. In that mode locationId filters by the internal (parent) location and
+            stockStatus is ignored. Defaults to false (available stock only).
+          example: false
 
     InventorySortCriteria:
       type: object
@@ -182,6 +191,15 @@ components:
           type: string
           description: Name of the location where the stock is held.
           example: "Almacén Principal"
+        parentLocationId:
+          type: integer
+          format: int64
+          description: Identifier of the internal location the blocked stock belongs to. Only present when blocked = true.
+          example: 5
+        parentLocationName:
+          type: string
+          description: Name of the internal location the blocked stock belongs to. Only present when blocked = true.
+          example: "Almacén Principal"
         quantity:
           type: number
           description: >
@@ -193,3 +211,36 @@ components:
           format: date-time
           description: Timestamp of the last update to this inventory row (ISO 8601).
           example: "2026-05-17T10:15:00Z"
+
+    InventoryBatchStockList:
+      type: object
+      description: Batch breakdown of one inventory row (only batches with a quantity different from 0), in FEFO order.
+      properties:
+        items:
+          type: array
+          description: Batches of the row.
+          items:
+            $ref: '#/components/schemas/InventoryBatchStock'
+
+    InventoryBatchStock:
+      type: object
+      description: Quantity of one batch in the location of an inventory row.
+      properties:
+        batchId:
+          type: integer
+          format: int64
+          description: Identifier of the batch.
+          example: 311
+        batchCode:
+          type: string
+          description: Batch code.
+          example: "L20260301"
+        expirationDate:
+          type: string
+          format: date
+          description: Expiration date of the batch. Absent when the batch does not expire.
+          example: "2026-09-01"
+        quantity:
+          type: number
+          description: Quantity of the batch in the row's location, expressed in the product's unit of measure.
+          example: 12
