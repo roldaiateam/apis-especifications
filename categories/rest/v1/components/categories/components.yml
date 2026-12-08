@@ -77,6 +77,128 @@ components:
             $ref: '#/components/schemas/CategorySummary'
           default: []
 
+    SearchCategoriesRequest:
+      type: object
+      description: >
+        Search criteria and pagination parameters for querying categories.
+        All filter fields are optional. When omitted, no filter is applied for that field.
+      required:
+        - page
+        - size
+      properties:
+        filters:
+          $ref: '#/components/schemas/CategorySearchFilters'
+        page:
+          type: integer
+          format: int32
+          description: Zero-based page index. The first page is 0.
+          minimum: 0
+          default: 0
+          example: 0
+        size:
+          type: integer
+          format: int32
+          description: Number of items per page. Must be between 1 and 100.
+          minimum: 1
+          maximum: 100
+          default: 20
+          example: 10
+        sort:
+          type: array
+          description: List of sort criteria to apply in order. Each item specifies a field and direction.
+          items:
+            $ref: '#/components/schemas/CategorySortCriteria'
+          example:
+            - field: "name"
+              direction: "ASC"
+
+    CategorySearchFilters:
+      type: object
+      description: Optional filter criteria for searching categories. Omit a field to skip that filter.
+      properties:
+        keyword:
+          type: string
+          description: Case-insensitive partial match (ILIKE) on the category name.
+          maxLength: 255
+          example: "lact"
+
+    CategorySortCriteria:
+      type: object
+      description: A single sort criterion specifying a field and direction.
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          type: string
+          description: Field name to sort by.
+          enum:
+            - name
+          example: "name"
+        direction:
+          type: string
+          description: Sort direction.
+          enum:
+            - ASC
+            - DESC
+          example: "ASC"
+
+    SearchCategoriesResponse:
+      type: object
+      description: Paginated search results for categories.
+      required:
+        - page
+        - size
+        - totalPages
+        - totalItems
+        - items
+      properties:
+        page:
+          type: integer
+          format: int32
+          description: Current page index (zero-based).
+          example: 0
+        size:
+          type: integer
+          format: int32
+          description: Number of items per page.
+          example: 10
+        totalPages:
+          type: integer
+          format: int32
+          description: Total number of pages available.
+          example: 1
+        totalItems:
+          type: integer
+          format: int64
+          description: Total number of items matching the search criteria.
+          example: 2
+        items:
+          type: array
+          description: Categories matching the search criteria for the current page, as a flat list.
+          items:
+            $ref: '#/components/schemas/CategorySearchItem'
+
+    CategorySearchItem:
+      type: object
+      description: A category of any level of the tree, without its subcategories.
+      required:
+        - id
+        - name
+      properties:
+        id:
+          $ref: '#/components/schemas/CategoryId'
+        name:
+          type: string
+          description: Name of the category
+          example: "Lácteos"
+        parentCategoryId:
+          type: integer
+          format: int64
+          nullable: true
+          description: Identifier of the parent category, or null for a root category
+          example: 1
+
     CategoryId:
       type: integer
       format: int64

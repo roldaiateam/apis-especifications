@@ -1,0 +1,70 @@
+post:
+  tags:
+    - Categories
+  summary: Search categories with filters
+  description: >
+    Searches the categories of the current tenant (any level of the tree) with optional filter
+    criteria and paginated results, as a flat list. The tenant is automatically resolved from the
+    JWT token. All filter fields are optional: without filters every category is returned.
+  operationId: searchCategories
+  requestBody:
+    description: Search criteria and pagination parameters
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../../components/categories/components.yml#/components/schemas/SearchCategoriesRequest'
+        examples:
+          withKeyword:
+            summary: First 10 categories whose name contains "lact"
+            value:
+              filters:
+                keyword: "lact"
+              page: 0
+              size: 10
+              sort:
+                - field: "name"
+                  direction: "ASC"
+          noFilters:
+            summary: First page of every category
+            value:
+              page: 0
+              size: 10
+  responses:
+    '200':
+      description: Search results retrieved successfully
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/categories/components.yml#/components/schemas/SearchCategoriesResponse'
+          examples:
+            withResults:
+              summary: Page with results
+              value:
+                page: 0
+                size: 10
+                totalPages: 1
+                totalItems: 2
+                items:
+                  - id: 4
+                    name: "Lácteos"
+                    parentCategoryId: 1
+                  - id: 9
+                    name: "Lácteos sin lactosa"
+                    parentCategoryId: 4
+            emptyResults:
+              summary: No matching results
+              value:
+                page: 0
+                size: 10
+                totalPages: 0
+                totalItems: 0
+                items: []
+    '400':
+      $ref: '../../components/errors/components.yml#/components/responses/BadRequest'
+    '401':
+      $ref: '../../components/errors/components.yml#/components/responses/Unauthorized'
+    '403':
+      $ref: '../../components/errors/components.yml#/components/responses/Forbidden'
+    '500':
+      $ref: '../../components/errors/components.yml#/components/responses/InternalServerError'

@@ -7,7 +7,7 @@ info:
     name: Proactive Devs team
     email: proactivedevs@gmail.com
     url: 'http://proactivedevs.com'
-  version: 0.0.3
+  version: 0.1.0
 
 servers:
   - url: http://localhost:8080/micclients
@@ -30,6 +30,8 @@ security:
 paths:
   /v1/categories:
     $ref: './v1/services/categories/categories-create.yml'
+  /v1/categories/search:
+    $ref: './v1/services/categories/categories-search.yml'
 
 components:
   securitySchemes:
