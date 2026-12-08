@@ -21,7 +21,8 @@ post:
     - notes is mandatory (1 to 1000 characters).
     - employee_id is extracted automatically from the JWT — do NOT include it in the request.
     Error codes: MOVEMENT_NOT_FOUND (404), MOVEMENT_REVERSAL_FORBIDDEN (403),
-    MOVEMENT_IS_REVERSAL (409), MOVEMENT_ALREADY_REVERSED (409).
+    MOVEMENT_IS_REVERSAL (409), MOVEMENT_ALREADY_REVERSED (409), MOVEMENT_NOT_REVERSIBLE (409, BLOCK and UNBLOCK
+    movements cannot be reversed: the opposite operation already does that).
   operationId: reverseMovement
   parameters:
     - name: movementId

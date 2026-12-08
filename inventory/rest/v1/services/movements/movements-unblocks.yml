@@ -1,0 +1,83 @@
+post:
+  tags:
+    - Inventory
+  summary: Unblock stock
+  description: >
+    Unblocks stock of one or more batches. Each item is stored as a UNBLOCK movement
+    from the blocking location back to the internal location.
+    Blocked stock stays in the physical stock but is no longer available: outbound movements, transfers and adjustments only
+    operate on the available stock.
+    Each item is validated and persisted independently, in its own transaction (event + projection task) — a rejected
+    item does not affect the others. Registration is synchronous.
+    The tenant is automatically resolved from the JWT token (claim: tenant_name).
+    Requires permission INVENTORY.BLOCK.
+    Business rules per item:
+    - productId and locationId (the internal location the stock came from) must exist; product and location must be active.
+    - batchId is mandatory and must belong to productId.
+    - quantity must be greater than 0 and must not exceed the blocked stock of the batch in the location.
+      If nothing was ever blocked in the location the item is rejected with STOCK_UNBLOCK_EXCEEDS_BLOCKED.
+    - The unblock carries no reason.
+    Per-item error codes reported in results: PRODUCT_NOT_FOUND, PRODUCT_INACTIVE, LOCATION_NOT_FOUND,
+    LOCATION_INACTIVE, MOVEMENT_LOCATIONS_INCOHERENT, BATCH_NOT_FOUND, STOCK_UNBLOCK_EXCEEDS_BLOCKED.
+    
+  operationId: registerUnblockMovements
+  requestBody:
+    description: One or more unblocks to register
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../../components/movements/components.yml#/components/schemas/RegisterUnblockBulkRequest'
+        examples:
+          typical:
+            summary: Single item
+            value:
+              items:
+                - productId: 42
+                  locationId: 5
+                  batchId: 311
+                  quantity: 10
+  responses:
+    '201':
+      description: Items registered. Check accepted/errorCode per result for the outcome of each item.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/movements/components.yml#/components/schemas/MovementRegistrationResponse'
+          examples:
+            partialSuccess:
+              summary: One item accepted, one rejected
+              value:
+                results:
+                  - index: 0
+                    accepted: true
+                    movementId: 501
+                  - index: 1
+                    accepted: false
+                    errorCode: PRODUCT_NOT_FOUND
+                    errorMessage: "Product with id 43 not found"
+            allAccepted:
+              summary: All items registered successfully
+              value:
+                results:
+                  - index: 0
+                    accepted: true
+                    movementId: 502
+    '400':
+      description: Request-level validation error — malformed payload or items array constraints violated
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/errors/components.yml#/components/schemas/ApiErrorResponse'
+          examples:
+            emptyItems:
+              summary: items array is empty or missing
+              value:
+                errorCode: MOVEMENT_UNBLOCK_VALIDATION
+                errorMessage: items array must contain between 1 and 100 elements
+    '401':
+      $ref: '../../components/errors/components.yml#/components/responses/Unauthorized'
+    '403':
+      $ref: '../../components/errors/components.yml#/components/responses/Forbidden'
+    '500':
+      $ref: '../../components/errors/components.yml#/components/responses/InternalServerError'

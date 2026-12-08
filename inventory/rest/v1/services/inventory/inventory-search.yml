@@ -24,6 +24,9 @@ post:
     - expiresWithinDays: already-expired batches are included; batches with no expiration date
       never match.
     - stockStatus filters on the row total (AVAILABLE = quantity > 0, OUT_OF_STOCK = quantity = 0).
+    - blocked = true returns the blocked stock (one row per blocking location, with parentLocationId and
+      parentLocationName); locationId then filters by the internal location and stockStatus is ignored.
+      Default false: available stock only, as before.
   operationId: searchInventory
   requestBody:
     description: Search criteria with optional filters, pagination and sorting
