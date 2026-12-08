@@ -55,6 +55,14 @@ components:
         that detail is not part of the response — a row matches if ANY of its batches satisfies
         the condition.
       properties:
+        keyword:
+          type: string
+          description: >
+            Free-text search on the row's product. A row matches if the product name or SKU
+            contains this text (case-insensitive), or if any of the product's barcodes is exactly
+            this text. Leading and trailing spaces are ignored; an empty or blank value does not
+            filter.
+          example: "leche"
         productId:
           type: integer
           format: int64

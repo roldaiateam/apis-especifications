@@ -14,6 +14,8 @@ post:
     The tenant is automatically resolved from the JWT token (claim: tenant_name).
     Requires role: store_admin.
     Filter rules:
+    - keyword matches the product name or SKU partially (case-insensitive) or any of the
+      product's barcodes exactly; an empty or blank keyword does not filter.
     - productId and locationId, when provided, must reference an existing product/location;
       otherwise the request is rejected with 400 (INVENTORY_SEARCH_VALIDATION).
     - batchCode and expiresWithinDays filter on the row's underlying batch detail even though
@@ -56,6 +58,11 @@ post:
               sort:
                 - field: "productName"
                   direction: "ASC"
+          byKeyword:
+            summary: Rows of the product whose name, SKU or barcode matches the keyword
+            value:
+              filters:
+                keyword: "8410000000017"
           minimal:
             summary: Default search — all inventory, first page
             value: {}
