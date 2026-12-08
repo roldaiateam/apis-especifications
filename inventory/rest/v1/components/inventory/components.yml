@@ -17,8 +17,8 @@ components:
       description: >
         Request payload to search and filter the inventory (stock) with pagination and sorting.
         Each result row represents the projected stock of one product in one location
-        (Stock_Inventory) — the aggregate root. Batch-level detail is not returned here; it will
-        be exposed by a separate, dedicated endpoint in the future.
+        (Stock_Inventory) — the aggregate root. Batch-level detail is not returned here; it is
+        returned by POST /v1/inventory/products/{productId}/batches/search filtered by the row's locationId.
         All filters are optional — an empty filters object returns all inventory rows.
         The tenant is automatically resolved from the JWT token (claim: tenant_name).
       properties:
@@ -211,3 +211,197 @@ components:
           format: date-time
           description: Timestamp of the last update to this inventory row (ISO 8601).
           example: "2026-05-17T10:15:00Z"
+
+    SearchProductBatchesRequest:
+      type: object
+      description: >
+        Request payload to search the batches of one product with pagination and sorting.
+        Each result row is one batch in one location (Stock_Batch projection), internal or blocking.
+        All filters are optional — an empty filters object returns every batch row of the product.
+        To get the batches of one inventory row, filter by its locationId.
+      properties:
+        filters:
+          $ref: '#/components/schemas/ProductBatchSearchFilters'
+        page:
+          type: integer
+          format: int32
+          description: Zero-based page number. Defaults to 0.
+          minimum: 0
+          default: 0
+          example: 0
+        size:
+          type: integer
+          format: int32
+          description: Number of items per page. Defaults to 20. Between 1 and 100.
+          minimum: 1
+          maximum: 100
+          default: 20
+          example: 20
+        sort:
+          type: array
+          description: >
+            Sort criteria applied in order of precedence.
+            Defaults to expirationDate ASC when omitted (FEFO order, batches without expiration date last).
+          items:
+            $ref: '#/components/schemas/ProductBatchSortCriteria'
+
+    ProductBatchSearchFilters:
+      type: object
+      description: Filter criteria for the batch search of a product. All fields are optional and combined with AND.
+      properties:
+        keyword:
+          type: string
+          description: Case-insensitive partial match on the batch code, the manufacturer or the location name.
+          example: "L2026"
+        locationIds:
+          type: array
+          description: >
+            Filter by the locations holding the stock: a row matches if its location is one of these.
+            Each id must exist for the current tenant and be an internal or a blocking location.
+            Pass the locationId of an inventory row (available or blocked) to get the batches of that row.
+          minItems: 1
+          maxItems: 100
+          items:
+            type: integer
+            format: int64
+          example: [5, 2]
+        expiresWithinDays:
+          type: integer
+          format: int32
+          description: >
+            A row matches if its batch has an expiration date informed and less than or equal to today plus
+            this number of days. Already-expired batches (expiration date before today) ARE included.
+            Batches with no expiration date never match.
+          minimum: 0
+          example: 30
+        stockStatus:
+          $ref: '#/components/schemas/StockStatus'
+        active:
+          type: boolean
+          description: Filter by the batch active flag. When omitted, active and inactive batches are returned.
+          example: true
+
+    ProductBatchSortCriteria:
+      type: object
+      description: Single sort criterion with field and direction.
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          type: string
+          description: >
+            Field to sort by. Batches without expiration date always go last when sorting by expirationDate.
+          enum:
+            - expirationDate
+            - batchCode
+            - quantity
+            - locationName
+            - manufactureDate
+            - lastUpdated
+          example: "expirationDate"
+        direction:
+          type: string
+          description: Sort direction.
+          enum:
+            - ASC
+            - DESC
+          example: "ASC"
+
+    SearchProductBatchesResponse:
+      type: object
+      description: Paginated response for the batch search of a product.
+      properties:
+        page:
+          type: integer
+          format: int32
+          description: Current zero-based page number.
+          example: 0
+        size:
+          type: integer
+          format: int32
+          description: Requested page size.
+          example: 20
+        totalPages:
+          type: integer
+          format: int32
+          description: Total number of pages available.
+          example: 1
+        totalItems:
+          type: integer
+          format: int64
+          description: Total number of batch rows matching the filters.
+          example: 3
+        items:
+          type: array
+          description: List of batch rows for the current page.
+          items:
+            $ref: '#/components/schemas/ProductBatchStockItem'
+
+    ProductBatchStockItem:
+      type: object
+      description: >
+        One batch of the product in one location (Stock_Batch row), with the batch data and the quantity
+        held in that location. The location is internal, or a blocking one when the stock is blocked.
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Identifier of the row (Stock_Batch id).
+          example: 5001
+        batchId:
+          type: integer
+          format: int64
+          description: Identifier of the batch.
+          example: 311
+        batchCode:
+          type: string
+          description: Batch/lot code.
+          example: "L20260301"
+        expirationDate:
+          type: string
+          format: date
+          description: Expiration date of the batch. Absent when the batch does not expire.
+          example: "2026-12-20"
+        manufactureDate:
+          type: string
+          format: date
+          description: Manufacturing date of the batch. Absent when unknown.
+          example: "2026-03-01"
+        manufacturer:
+          type: string
+          description: Manufacturer of the batch. Absent when unknown.
+          example: "Lácteos Pascual S.A."
+        active:
+          type: boolean
+          description: Whether the batch is active.
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          description: Timestamp when the batch was created (ISO 8601).
+          example: "2026-03-02T08:00:00Z"
+        locationId:
+          type: integer
+          format: int64
+          description: Identifier of the location holding the stock (internal, or blocking when blocked = true).
+          example: 5
+        locationName:
+          type: string
+          description: Name of the location holding the stock.
+          example: "Tienda Centro Madrid"
+        blocked:
+          type: boolean
+          description: >
+            True when the location is a blocking one, so this quantity is blocked stock of the batch;
+            false for available stock in an internal location.
+          example: false
+        quantity:
+          type: number
+          description: Quantity of the batch in the location, expressed in the product's unit of measure.
+          example: 12
+        lastUpdated:
+          type: string
+          format: date-time
+          description: Timestamp of the last update to this row (ISO 8601).
+          example: "2026-12-01T10:15:00Z"
