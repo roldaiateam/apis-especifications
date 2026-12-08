@@ -17,11 +17,13 @@ post:
     Requires permission INVENTORY.READ.
     Filter rules:
     - keyword: case-insensitive partial match on the batch code, the manufacturer or the location name.
-    - locationIds filters by the locations holding the stock (internal or blocking).
+    - locationIds filters by the locations holding the stock (internal or blocking). Ids are not validated:
+      one that does not exist or is not internal nor blocking matches no row.
     - expiresWithinDays: already-expired batches are included; batches with no expiration date never match.
     - stockStatus filters on the row quantity (AVAILABLE = quantity > 0, OUT_OF_STOCK = quantity = 0).
     - active filters by the batch active flag.
-    Error codes: PRODUCT_NOT_FOUND (404), BATCH_SEARCH_VALIDATION (400).
+    - onlyPhysicalLocations: when true, only internal (physical) locations, so blocked stock is left out.
+    Error codes: PRODUCT_NOT_FOUND (404).
   operationId: searchProductBatches
   parameters:
     - name: productId
@@ -49,6 +51,7 @@ post:
                 expiresWithinDays: 30
                 stockStatus: "AVAILABLE"
                 active: true
+                onlyPhysicalLocations: true
               page: 0
               size: 20
               sort:
@@ -137,24 +140,7 @@ post:
                 totalItems: 0
                 items: []
     '400':
-      description: >
-        Invalid request — malformed filters, unsupported sort field, or a location id that does not
-        exist for the current tenant or is neither internal nor blocking
-      content:
-        application/json:
-          schema:
-            $ref: '../../components/errors/components.yml#/components/schemas/ApiErrorResponse'
-          examples:
-            locationNotFound:
-              summary: A location id does not exist
-              value:
-                errorCode: BATCH_SEARCH_VALIDATION
-                errorMessage: "Location with id 999 does not exist for current tenant"
-            invalidSortField:
-              summary: Unsupported sort field
-              value:
-                errorCode: BATCH_SEARCH_VALIDATION
-                errorMessage: "Invalid sort field 'name'. Allowed values: expirationDate, batchCode, quantity, locationName, manufactureDate, lastUpdated"
+      $ref: '../../components/errors/components.yml#/components/responses/BadRequest'
     '404':
       description: The product does not exist for the current tenant
       content:
