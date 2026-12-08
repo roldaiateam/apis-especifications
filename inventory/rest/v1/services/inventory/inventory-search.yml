@@ -6,8 +6,8 @@ post:
     Searches and filters the inventory (stock) with pagination and sorting.
     Each result row represents the projected stock of one product in one location
     (Stock_Inventory, the aggregate root) — quantity is the total across all of its batches.
-    Batch-level detail is not part of this response; it is planned as a separate, dedicated
-    endpoint in the future.
+    Batch-level detail is not part of this response; it is returned by
+    POST /v1/inventory/products/{productId}/batches/search filtered by the row's locationId.
     Returns a paginated list of inventory rows matching the specified filters.
     All filters are optional — an empty request body returns all inventory rows
     with default pagination (page 0, size 20, sorted by quantity ASC — lowest stock first).

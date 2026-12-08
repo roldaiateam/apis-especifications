@@ -1,0 +1,174 @@
+post:
+  tags:
+    - Inventory
+  summary: Search the batches of a product
+  description: >
+    Searches the batches of one product with pagination, filters and sorting.
+    Each result row is one batch in one location, read from the Stock_Batch projection
+    (stock_batch joined with product_batch and the location): the same batch held in two
+    locations returns two rows, each with its own quantity.
+    Stock held in internal locations and in blocking locations is returned (each row says whether it is
+    blocked); other virtual locations are excluded. It is the general batch query of the product: filtering
+    by the locationId of an inventory row (available or blocked) returns the batches of that row.
+    All filters are optional — an empty request body returns every batch row of the product
+    with default pagination (page 0, size 20, sorted by expirationDate ASC — FEFO order,
+    batches without expiration date last).
+    The tenant is automatically resolved from the JWT token (claim: tenant_name).
+    Requires permission INVENTORY.READ.
+    Filter rules:
+    - keyword: case-insensitive partial match on the batch code, the manufacturer or the location name.
+    - locationIds filters by the locations holding the stock (internal or blocking).
+    - expiresWithinDays: already-expired batches are included; batches with no expiration date never match.
+    - stockStatus filters on the row quantity (AVAILABLE = quantity > 0, OUT_OF_STOCK = quantity = 0).
+    - active filters by the batch active flag.
+    Error codes: PRODUCT_NOT_FOUND (404), BATCH_SEARCH_VALIDATION (400).
+  operationId: searchProductBatches
+  parameters:
+    - name: productId
+      in: path
+      required: true
+      description: Identifier of the product whose batches are searched.
+      schema:
+        type: integer
+        format: int64
+        example: 42
+  requestBody:
+    description: Search criteria with optional filters, pagination and sorting
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../../components/inventory/components.yml#/components/schemas/SearchProductBatchesRequest'
+        examples:
+          fullFilters:
+            summary: Search with multiple filters and sorting
+            value:
+              filters:
+                keyword: "L2026"
+                locationIds: [5, 2]
+                expiresWithinDays: 30
+                stockStatus: "AVAILABLE"
+                active: true
+              page: 0
+              size: 20
+              sort:
+                - field: "expirationDate"
+                  direction: "ASC"
+          inventoryRow:
+            summary: Batches of one inventory row, with stock only
+            value:
+              filters:
+                locationIds: [5]
+                stockStatus: "AVAILABLE"
+          minimal:
+            summary: Default search — all batch rows of the product, first page in FEFO order
+            value: {}
+  responses:
+    '200':
+      description: Paginated list of batch rows of the product matching the search criteria
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/inventory/components.yml#/components/schemas/SearchProductBatchesResponse'
+          examples:
+            batchPage:
+              summary: Page of batch rows, one per batch and location
+              value:
+                page: 0
+                size: 20
+                totalPages: 1
+                totalItems: 4
+                items:
+                  - id: 5001
+                    batchId: 311
+                    batchCode: "L20260301"
+                    expirationDate: "2026-12-20"
+                    manufactureDate: "2026-03-01"
+                    manufacturer: "Lácteos Pascual S.A."
+                    active: true
+                    createdAt: "2026-03-02T08:00:00Z"
+                    locationId: 5
+                    locationName: "Tienda Centro Madrid"
+                    blocked: false
+                    quantity: 12
+                    lastUpdated: "2026-12-01T10:15:00Z"
+                  - id: 5002
+                    batchId: 311
+                    batchCode: "L20260301"
+                    expirationDate: "2026-12-20"
+                    manufactureDate: "2026-03-01"
+                    manufacturer: "Lácteos Pascual S.A."
+                    active: true
+                    createdAt: "2026-03-02T08:00:00Z"
+                    locationId: 2
+                    locationName: "Almacén Principal"
+                    blocked: false
+                    quantity: 40
+                    lastUpdated: "2026-11-28T09:00:00Z"
+                  - id: 5004
+                    batchId: 311
+                    batchCode: "L20260301"
+                    expirationDate: "2026-12-20"
+                    manufactureDate: "2026-03-01"
+                    manufacturer: "Lácteos Pascual S.A."
+                    active: true
+                    createdAt: "2026-03-02T08:00:00Z"
+                    locationId: 12
+                    locationName: "Bloqueado · Almacén Principal"
+                    blocked: true
+                    quantity: 3
+                    lastUpdated: "2026-12-02T11:00:00Z"
+                  - id: 5003
+                    batchId: 318
+                    batchCode: "DEFAULT"
+                    active: true
+                    createdAt: "2026-01-10T12:00:00Z"
+                    locationId: 2
+                    locationName: "Almacén Principal"
+                    blocked: false
+                    quantity: 0
+                    lastUpdated: "2026-11-02T17:30:00Z"
+            emptyResult:
+              summary: No batch rows match the filters
+              value:
+                page: 0
+                size: 20
+                totalPages: 0
+                totalItems: 0
+                items: []
+    '400':
+      description: >
+        Invalid request — malformed filters, unsupported sort field, or a location id that does not
+        exist for the current tenant or is neither internal nor blocking
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/errors/components.yml#/components/schemas/ApiErrorResponse'
+          examples:
+            locationNotFound:
+              summary: A location id does not exist
+              value:
+                errorCode: BATCH_SEARCH_VALIDATION
+                errorMessage: "Location with id 999 does not exist for current tenant"
+            invalidSortField:
+              summary: Unsupported sort field
+              value:
+                errorCode: BATCH_SEARCH_VALIDATION
+                errorMessage: "Invalid sort field 'name'. Allowed values: expirationDate, batchCode, quantity, locationName, manufactureDate, lastUpdated"
+    '404':
+      description: The product does not exist for the current tenant
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/errors/components.yml#/components/schemas/ApiErrorResponse'
+          examples:
+            productNotFound:
+              value:
+                errorCode: PRODUCT_NOT_FOUND
+                errorMessage: "Product with id 999 does not exist for current tenant"
+    '401':
+      $ref: '../../components/errors/components.yml#/components/responses/Unauthorized'
+    '403':
+      $ref: '../../components/errors/components.yml#/components/responses/Forbidden'
+    '500':
+      $ref: '../../components/errors/components.yml#/components/responses/InternalServerError'
