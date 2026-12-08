@@ -1,0 +1,29 @@
+inventory/rest/openapi-rest.yml
+  s_21a2c79bdb5890::t_89cd071ebc8cd6 10,53-54
+inventory/rest/v1/components/inventory/components.yml
+  s_21a2c79bdb5890::t_c6d244bcb1b7fc 207-399
+  s_21a2c79bdb5890::t_8ffebf52d52865 206
+  s_21a2c79bdb5890::t_1dcb30d2dc75c8 20-21
+inventory/rest/v1/services/inventory/inventory-product-batches-search.yml
+  s_21a2c79bdb5890::t_bcaf72e0d6b9df 1-174
+inventory/rest/metadata.yml
+  s_21a2c79bdb5890::t_f71e4381fb0b55 6
+inventory/rest/v1/services/inventory/inventory-search.yml
+  s_21a2c79bdb5890::t_01072b8980d238 9-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "721598ccf6bc154e42b94b5bdbd55d3e1b27b5ba",
+  "prompts": {},
+  "sessions": {
+    "s_21a2c79bdb5890": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_21a2c79bdb5890",
+        "model": "unknown"
+      },
+      "human_author": "reinalx <andresrci@ext.inditex.com>"
+    }
+  }
+}
