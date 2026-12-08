@@ -1,0 +1,25 @@
+categories/rest/metadata.yml
+  s_cc962a961d5c0b::t_b68894e8fc8349 6
+categories/rest/openapi-rest.yml
+  s_cc962a961d5c0b::t_c7212a7aba7891 10,33-34
+categories/rest/v1/components/categories/components.yml
+  s_cc962a961d5c0b::t_6511d89f600276 80-201
+categories/rest/v1/services/categories/categories-search.yml
+  s_cc962a961d5c0b::t_96be7de67b8529 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8b2ed6e5501396db2a1450d6624b3123a97a74c3",
+  "prompts": {},
+  "sessions": {
+    "s_cc962a961d5c0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_cc962a961d5c0b",
+        "model": "unknown"
+      },
+      "human_author": "reinalx <andresrci@ext.inditex.com>"
+    }
+  }
+}
