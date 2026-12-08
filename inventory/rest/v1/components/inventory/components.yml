@@ -257,7 +257,8 @@ components:
           type: array
           description: >
             Filter by the locations holding the stock: a row matches if its location is one of these.
-            Each id must exist for the current tenant and be an internal or a blocking location.
+            Ids are not validated: one that does not exist, or that is neither an internal nor a blocking
+            location, simply matches no row.
             Pass the locationId of an inventory row (available or blocked) to get the batches of that row.
           minItems: 1
           maxItems: 100
@@ -279,6 +280,13 @@ components:
         active:
           type: boolean
           description: Filter by the batch active flag. When omitted, active and inactive batches are returned.
+          example: true
+        onlyPhysicalLocations:
+          type: boolean
+          default: false
+          description: >
+            When true, only stock held in physical (internal) locations is returned, so blocked stock is left
+            out. When false or omitted, rows from internal and blocking locations are returned.
           example: true
 
     ProductBatchSortCriteria:
