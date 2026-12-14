@@ -1,0 +1,25 @@
+inventory/rest/metadata.yml
+  s_f2ad5f17ac930f::t_4f8cb318118f10 6
+inventory/rest/openapi-rest.yml
+  s_f2ad5f17ac930f::t_9a79f691c9e110 10
+inventory/rest/v1/components/inventory/components.yml
+  s_f2ad5f17ac930f::t_e47a04c4ba8108 21,189
+inventory/rest/v1/services/inventory/inventory-search.yml
+  s_f2ad5f17ac930f::t_ed440dc564545c 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e749aba27b2d01dabd80bc6b5cfde507723d630d",
+  "prompts": {},
+  "sessions": {
+    "s_f2ad5f17ac930f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_f2ad5f17ac930f",
+        "model": "unknown"
+      },
+      "human_author": "reinalx <andresrci@ext.inditex.com>"
+    }
+  }
+}
