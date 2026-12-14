@@ -1,52 +1,47 @@
 post:
   tags:
     - Inventory
-  summary: Search the batches of a product
+  summary: Search the batches of all products
   description: >
-    Searches the batches of one product with pagination, filters and sorting.
+    Searches the batches of all products with pagination, filters and sorting.
     Each result row is one batch in one location, read from the Stock_Batch projection
     (stock_batch joined with product_batch and the location): the same batch held in two
     locations returns two rows, each with its own quantity.
     Stock held in internal locations and in blocking locations is returned (each row says whether it is
-    blocked); other virtual locations are excluded. It is the general batch query of the product: filtering
-    by the locationId of an inventory row (available or blocked) returns the batches of that row.
-    All filters are optional — an empty request body returns every batch row of the product
+    blocked); other virtual locations are excluded. It is the global batch query: filtering by productIds
+    returns the batches of those products, and by the locationId of an inventory row (available or blocked)
+    returns the batches of that row.
+    All filters are optional — an empty request body returns every batch row of the tenant
     with default pagination (page 0, size 20, sorted by expirationDate ASC — FEFO order,
     batches without expiration date last).
     The tenant is automatically resolved from the JWT token (claim: tenant_name).
     Requires permission INVENTORY.READ.
     Filter rules:
-    - keyword: case-insensitive partial match on the batch code, the manufacturer or the location name.
+    - keyword: case-insensitive partial match on the batch code, the manufacturer, the location name,
+      the product name or the product SKU.
+    - productIds filters by the products owning the batches. Ids are not validated: one that does not
+      exist matches no row.
     - locationIds filters by the locations holding the stock (internal or blocking). Ids are not validated:
       one that does not exist or is not internal nor blocking matches no row.
     - expiresWithinDays: already-expired batches are included; batches with no expiration date never match.
     - stockStatus filters on the row quantity (AVAILABLE = quantity > 0, OUT_OF_STOCK = quantity = 0).
     - active filters by the batch active flag.
     - onlyPhysicalLocations: when true, only internal (physical) locations, so blocked stock is left out.
-    Error codes: PRODUCT_NOT_FOUND (404).
-  operationId: searchProductBatches
-  parameters:
-    - name: productId
-      in: path
-      required: true
-      description: Identifier of the product whose batches are searched.
-      schema:
-        type: integer
-        format: int64
-        example: 42
+  operationId: searchBatches
   requestBody:
     description: Search criteria with optional filters, pagination and sorting
     required: true
     content:
       application/json:
         schema:
-          $ref: '../../components/inventory/components.yml#/components/schemas/SearchProductBatchesRequest'
+          $ref: '../../components/inventory/components.yml#/components/schemas/SearchBatchesRequest'
         examples:
           fullFilters:
             summary: Search with multiple filters and sorting
             value:
               filters:
                 keyword: "L2026"
+                productIds: [42, 57]
                 locationIds: [5, 2]
                 expiresWithinDays: 30
                 stockStatus: "AVAILABLE"
@@ -64,15 +59,15 @@ post:
                 locationIds: [5]
                 stockStatus: "AVAILABLE"
           minimal:
-            summary: Default search — all batch rows of the product, first page in FEFO order
+            summary: Default search — all batch rows, first page in FEFO order
             value: {}
   responses:
     '200':
-      description: Paginated list of batch rows of the product matching the search criteria
+      description: Paginated list of batch rows matching the search criteria
       content:
         application/json:
           schema:
-            $ref: '../../components/inventory/components.yml#/components/schemas/SearchProductBatchesResponse'
+            $ref: '../../components/inventory/components.yml#/components/schemas/SearchBatchesResponse'
           examples:
             batchPage:
               summary: Page of batch rows, one per batch and location
@@ -83,6 +78,9 @@ post:
                 totalItems: 4
                 items:
                   - id: 5001
+                    productId: 42
+                    productName: "Leche entera 1L"
+                    productSku: "LECHE-ENT-1L"
                     batchId: 311
                     batchCode: "L20260301"
                     expirationDate: "2026-12-20"
@@ -96,6 +94,9 @@ post:
                     quantity: 12
                     lastUpdated: "2026-12-01T10:15:00Z"
                   - id: 5002
+                    productId: 42
+                    productName: "Leche entera 1L"
+                    productSku: "LECHE-ENT-1L"
                     batchId: 311
                     batchCode: "L20260301"
                     expirationDate: "2026-12-20"
@@ -109,6 +110,9 @@ post:
                     quantity: 40
                     lastUpdated: "2026-11-28T09:00:00Z"
                   - id: 5004
+                    productId: 42
+                    productName: "Leche entera 1L"
+                    productSku: "LECHE-ENT-1L"
                     batchId: 311
                     batchCode: "L20260301"
                     expirationDate: "2026-12-20"
@@ -122,6 +126,9 @@ post:
                     quantity: 3
                     lastUpdated: "2026-12-02T11:00:00Z"
                   - id: 5003
+                    productId: 42
+                    productName: "Leche entera 1L"
+                    productSku: "LECHE-ENT-1L"
                     batchId: 318
                     batchCode: "DEFAULT"
                     active: true
@@ -141,17 +148,6 @@ post:
                 items: []
     '400':
       $ref: '../../components/errors/components.yml#/components/responses/BadRequest'
-    '404':
-      description: The product does not exist for the current tenant
-      content:
-        application/json:
-          schema:
-            $ref: '../../components/errors/components.yml#/components/schemas/ApiErrorResponse'
-          examples:
-            productNotFound:
-              value:
-                errorCode: PRODUCT_NOT_FOUND
-                errorMessage: "Product with id 999 does not exist for current tenant"
     '401':
       $ref: '../../components/errors/components.yml#/components/responses/Unauthorized'
     '403':

@@ -18,7 +18,7 @@ components:
         Request payload to search and filter the inventory (stock) with pagination and sorting.
         Each result row represents the projected stock of one product in one location
         (Stock_Inventory) — the aggregate root. Batch-level detail is not returned here; it is
-        returned by POST /v1/inventory/products/{productId}/batches/search filtered by the row's locationId.
+        returned by POST /v1/inventory/batches/search filtered by the row's productId and locationId.
         All filters are optional — an empty filters object returns all inventory rows.
         The tenant is automatically resolved from the JWT token (claim: tenant_name).
       properties:
@@ -182,6 +182,12 @@ components:
           type: string
           description: SKU of the product.
           example: "LECH-ENT-1L"
+        trackedByBatch:
+          type: boolean
+          description: >
+            Whether the product is tracked by batch. When true, the batches of this row can be searched with
+            POST /v1/inventory/batches/search filtering by this row's productId and locationId.
+          example: true
         locationId:
           type: integer
           format: int64
@@ -212,16 +218,16 @@ components:
           description: Timestamp of the last update to this inventory row (ISO 8601).
           example: "2026-05-17T10:15:00Z"
 
-    SearchProductBatchesRequest:
+    SearchBatchesRequest:
       type: object
       description: >
-        Request payload to search the batches of one product with pagination and sorting.
+        Request payload to search the batches of all products with pagination and sorting.
         Each result row is one batch in one location (Stock_Batch projection), internal or blocking.
-        All filters are optional — an empty filters object returns every batch row of the product.
-        To get the batches of one inventory row, filter by its locationId.
+        All filters are optional — an empty filters object returns every batch row of the tenant.
+        To get the batches of one product or of one inventory row, filter by productIds or locationIds.
       properties:
         filters:
-          $ref: '#/components/schemas/ProductBatchSearchFilters'
+          $ref: '#/components/schemas/BatchSearchFilters'
         page:
           type: integer
           format: int32
@@ -243,15 +249,26 @@ components:
             Sort criteria applied in order of precedence.
             Defaults to expirationDate ASC when omitted (FEFO order, batches without expiration date last).
           items:
-            $ref: '#/components/schemas/ProductBatchSortCriteria'
+            $ref: '#/components/schemas/BatchSortCriteria'
 
-    ProductBatchSearchFilters:
+    BatchSearchFilters:
       type: object
-      description: Filter criteria for the batch search of a product. All fields are optional and combined with AND.
+      description: Filter criteria for the global batch search. All fields are optional and combined with AND.
       properties:
+        productIds:
+          type: array
+          description: >
+            Filter by products: a row matches if its batch belongs to one of these products.
+            Ids are not validated: one that does not exist simply matches no row.
+          minItems: 1
+          maxItems: 100
+          items:
+            type: integer
+            format: int64
+          example: [42, 57]
         keyword:
           type: string
-          description: Case-insensitive partial match on the batch code, the manufacturer or the location name.
+          description: Case-insensitive partial match on the batch code, the manufacturer, the location name, the product name or the product SKU.
           example: "L2026"
         locationIds:
           type: array
@@ -289,7 +306,7 @@ components:
             out. When false or omitted, rows from internal and blocking locations are returned.
           example: true
 
-    ProductBatchSortCriteria:
+    BatchSortCriteria:
       type: object
       description: Single sort criterion with field and direction.
       required:
@@ -307,6 +324,7 @@ components:
             - locationName
             - manufactureDate
             - lastUpdated
+            - productName
           example: "expirationDate"
         direction:
           type: string
@@ -316,9 +334,9 @@ components:
             - DESC
           example: "ASC"
 
-    SearchProductBatchesResponse:
+    SearchBatchesResponse:
       type: object
-      description: Paginated response for the batch search of a product.
+      description: Paginated response for the global batch search.
       properties:
         page:
           type: integer
@@ -344,14 +362,27 @@ components:
           type: array
           description: List of batch rows for the current page.
           items:
-            $ref: '#/components/schemas/ProductBatchStockItem'
+            $ref: '#/components/schemas/BatchStockItem'
 
-    ProductBatchStockItem:
+    BatchStockItem:
       type: object
       description: >
-        One batch of the product in one location (Stock_Batch row), with the batch data and the quantity
-        held in that location. The location is internal, or a blocking one when the stock is blocked.
+        One batch in one location (Stock_Batch row), with the batch data, the product it belongs to and the
+        quantity held in that location. The location is internal, or a blocking one when the stock is blocked.
       properties:
+        productId:
+          type: integer
+          format: int64
+          description: Identifier of the product the batch belongs to.
+          example: 42
+        productName:
+          type: string
+          description: Name of the product the batch belongs to.
+          example: "Leche entera 1L"
+        productSku:
+          type: string
+          description: SKU of the product the batch belongs to.
+          example: "LECHE-ENT-1L"
         id:
           type: integer
           format: int64
