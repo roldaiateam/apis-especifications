@@ -1,0 +1,21 @@
+inventory/rest/v1/components/inventory/components.yml
+  s_519fa85c35c110::t_ce375a1f0d1b34 185-190
+inventory/rest/v1/services/inventory/inventory-search.yml
+  s_519fa85c35c110::t_9e2ea185da412a 92,101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f8398c5b45644d779a0be9fece8a6e4f22de3266",
+  "prompts": {},
+  "sessions": {
+    "s_519fa85c35c110": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_519fa85c35c110",
+        "model": "unknown"
+      },
+      "human_author": "reinalx <andresrci@ext.inditex.com>"
+    }
+  }
+}
