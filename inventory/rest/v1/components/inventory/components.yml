@@ -182,6 +182,12 @@ components:
           type: string
           description: SKU of the product.
           example: "LECH-ENT-1L"
+        trackedByBatch:
+          type: boolean
+          description: >
+            Whether the product is tracked by batch. When true, the batches of this row can be searched with
+            the batch search endpoints filtering by productId and this row's locationId.
+          example: true
         locationId:
           type: integer
           format: int64
