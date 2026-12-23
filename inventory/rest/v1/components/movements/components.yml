@@ -136,12 +136,16 @@ components:
       type: object
       description: >
         Individual outbound stock movement within a bulk request.
-        The batch is the one given in batchId, when present. When omitted, it is resolved by the
-        FEFO strategy over the product's active batches (expiryDate ASC, batches without expiry
-        last, then createdAt ASC) — theoretical/accounting FEFO, not a claim about which physical
-        unit left.
+        The batch is the one given in batchId, when present, without splitting the quantity. When
+        omitted, the quantity is split by FEFO among the active batches with stock at locationId
+        (expiryDate ASC, then manufacturingDate ASC, then id ASC; batches without a date go last),
+        and whatever is not covered is added to the last batch used. When nothing is left at
+        locationId, it is charged to the last active batch that moved at that location; if the
+        product has never been there, to the active batch that expires first. No other location is
+        used or modified.
         Business rules:
-        - productId, locationId and reasonId must exist; product and location must be active.
+        - productId, locationId and reasonId must exist; product and location must be active; locationId must be a physical location.
+        - reasonId must be an outbound reason; when the reason requires notes, notes is mandatory.
         - batchId, when present, must belong to productId (it may be inactive); otherwise the item
           is rejected with BATCH_NOT_FOUND. The batch is not required to hold stock at the location:
           the stock is allowed to go negative.
@@ -179,8 +183,9 @@ components:
           type: integer
           format: int64
           description: >
-            Identifier of the batch the withdrawal is charged to. Optional: when omitted, the batch is
-            assigned by theoretical FEFO. When present, must belong to productId (it may be inactive).
+            Identifier of the batch the withdrawal is charged to. Optional: when omitted, the batches
+            are assigned by FEFO within locationId. When present, must belong to productId (it may be
+            inactive).
           example: 311
         quantity:
           type: number
@@ -224,15 +229,21 @@ components:
       type: object
       description: >
         Individual inventory adjustment within a bulk request. The signed delta is converted into
-        an ADJUSTMENT movement whose quantity is |delta|: a positive delta moves stock from the
-        virtual location "Ajustes de inventario" to the item location, a negative delta does the opposite.
+        one or several ADJUSTMENT movements whose quantities add up to |delta|: a positive delta moves
+        stock from the virtual location "Ajustes de inventario" to the item location, a negative delta
+        does the opposite.
         Business rules:
         - productId and locationId must exist; product and location must be active; locationId must be a physical location.
         - delta must not be 0.
-        - batchId, when present, must belong to productId (it may be inactive). When omitted, a negative
-          delta resolves the batch by theoretical FEFO; a positive delta is rejected (batch required).
+        - batchId, when present, must belong to productId (it may be inactive) and the quantity is not
+          split. When omitted, a positive delta is rejected (batch required) and a negative delta is
+          split by FEFO among the active batches with stock at locationId (expiryDate ASC, then
+          manufacturingDate ASC, then id ASC; batches without a date go last), and whatever is not
+          covered is added to the last batch used. When nothing is left at locationId, it is charged
+          to the last active batch that moved at that location; if the product has never been there,
+          to the active batch that expires first. No other location is used or modified.
         - reasonId must be an adjustment reason; when the reason requires notes, notes is mandatory.
-        - There is no available-stock check: the stock is allowed to go negative.
+        - An item is not rejected for lack of stock: the stock is allowed to go negative.
         - employee_id is resolved automatically from the JWT token — do NOT include it in the request.
       required:
         - productId
@@ -254,8 +265,8 @@ components:
           type: integer
           format: int64
           description: >
-            Identifier of the batch being corrected. Optional for a negative delta (FEFO is applied);
-            required for a positive delta. When present, must belong to productId.
+            Identifier of the batch being corrected. Optional for a negative delta (FEFO is applied
+            within locationId); required for a positive delta. When present, must belong to productId.
           example: 311
         delta:
           type: number
@@ -563,13 +574,15 @@ components:
           format: int64
           description: >
             Identifier of the created inventory movement. Present only when accepted is true. When an
-            outbound item is split across several batches (FEFO), it is the first of movementIds.
+            outbound item or a negative adjustment is split across several batches (FEFO), it is the
+            first of movementIds.
           example: 101
         movementIds:
           type: array
           description: >
             Identifiers of every movement created for the item, in creation order. Present only when
-            accepted is true. It has more than one element only for an outbound item split across batches.
+            accepted is true. It has more than one element only for an outbound item or a negative
+            adjustment split across batches.
           items:
             type: integer
             format: int64

@@ -6,7 +6,14 @@ post:
     Registers one or more manual inventory adjustments. Each item carries a signed delta
     (positive adds units, negative removes them) and is stored as an ADJUSTMENT movement against
     the virtual location "Ajustes de inventario": positive delta goes from it to the item location,
-    negative delta goes from the item location to it. The movement quantity is |delta|.
+    negative delta goes from the item location to it. The movement quantities add up to |delta|:
+    a single movement, except for a negative delta without batchId, which may create several.
+    With batchId, the whole quantity is charged to that batch, without splitting it. A negative delta
+    without batchId is split by FEFO among the active batches with stock at locationId (oldest
+    expiryDate first, batches without expiry last), creating one or several movements; whatever
+    is not covered is added to the last batch used. When nothing is left at locationId, it is charged
+    to the last active batch that moved at that location; if the product has never been there, to the
+    active batch that expires first. No other location is used or modified.
     Each item is validated and persisted independently, in its own transaction (event +
     projection task) — a rejected item does not affect the others. Registration is synchronous;
     the response reflects the final accepted/rejected outcome of every item.
@@ -14,16 +21,17 @@ post:
     Requires role: store_admin.
     Business rules per item:
     - productId, locationId and reasonId must exist; product and location must be active; location must be physical.
-    - delta must not be 0.
-    - batchId, when present, must belong to productId. Without batchId, a negative delta uses theoretical FEFO
-      and a positive delta is rejected.
+    - delta must not be 0 and must have no more decimals than the unit of the product allows.
+    - batchId, when present, must belong to productId. Without batchId, a negative delta requires the product
+      to have at least one active batch and a positive delta is rejected.
     - reasonId must be an adjustment reason; notes are mandatory when the reason requires them.
     - Stock is allowed to go negative.
     - employee_id is extracted automatically from the JWT — do NOT include it in the request.
     Per-item error codes reported in results: PRODUCT_NOT_FOUND, PRODUCT_INACTIVE,
-    LOCATION_NOT_FOUND, LOCATION_INACTIVE, MOVEMENT_LOCATIONS_INCOHERENT, BATCH_NOT_FOUND,
-    FEFO_NO_ACTIVE_BATCH_FOUND, BATCH_REQUIRED_FOR_POSITIVE_ADJUSTMENT, ADJUSTMENT_DELTA_ZERO,
-    MOVEMENT_REASON_NOT_FOUND, MOVEMENT_REASON_NOT_APPLICABLE, MOVEMENT_REASON_NOTES_REQUIRED.
+    QUANTITY_SCALE_NOT_ALLOWED, LOCATION_NOT_FOUND, LOCATION_INACTIVE, MOVEMENT_REASON_NOT_FOUND,
+    MOVEMENT_REASON_NOT_APPLICABLE, MOVEMENT_REASON_NOTES_REQUIRED, MOVEMENT_LOCATIONS_INCOHERENT,
+    ADJUSTMENT_DELTA_ZERO, BATCH_REQUIRED_FOR_POSITIVE_ADJUSTMENT, BATCH_NOT_FOUND,
+    FEFO_NO_ACTIVE_BATCH_FOUND.
   operationId: registerAdjustmentMovement
   requestBody:
     description: One or more adjustments to register
@@ -81,6 +89,14 @@ post:
                   - index: 0
                     accepted: true
                     movementId: 502
+            splitAcrossBatches:
+              summary: One removal split across two batches
+              value:
+                results:
+                  - index: 0
+                    accepted: true
+                    movementId: 503
+                    movementIds: [503, 504]
     '400':
       description: Request-level validation error — malformed payload or items array constraints violated
       content:
